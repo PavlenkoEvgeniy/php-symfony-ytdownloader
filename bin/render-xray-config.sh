@@ -86,4 +86,14 @@ fi
 
 mv "${OUTPUT}.tmp" "${OUTPUT}"
 
+# The pinned xray image runs as uid/gid 65532 and cannot read a root-owned file,
+# so the deploy (root) hands the rendered configuration to that user. A local
+# run cannot chown; it leaves the file readable so the container can start.
+if [ "$(id -u)" -eq 0 ]; then
+    chown 65532:65532 "${OUTPUT}"
+    chmod 0600 "${OUTPUT}"
+else
+    chmod 0644 "${OUTPUT}"
+fi
+
 echo "[xray:render] Wrote ${OUTPUT}"
