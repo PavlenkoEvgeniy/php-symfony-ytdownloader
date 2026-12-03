@@ -15,6 +15,10 @@
       -f docker/docker-compose.yml -f docker/docker-compose.prod.yml config`
       resolves the service and keeps the proxy unreachable from the host.
 - [x] 1.3 Document the `VLESS_*` values in `docker/.env.example`.
+- [x] 1.4 Hand the rendered configuration to the proxy container's user
+      (uid 65532): the container could not read the root-owned file and
+      restarted with a permission error. Verify: after a deploy that runs the
+      render step, the xray container stays up without a manual `chown`.
 
 ## 2. yt-dlp egress
 

@@ -48,7 +48,10 @@ ADR-0018 records the decision to run production downloads through the proxy.
   cannot substitute environment variables itself. A repository template plus
   `bin/render-xray-config.sh` produce `docker/xray.config.json` (gitignored)
   from `docker/.env`, which the container mounts read-only. The script fails
-  fast when a value is missing, before any container starts.
+  fast when a value is missing, before any container starts. The pinned image
+  runs as a non-root user (uid 65532), so the deploy, which renders as root,
+  hands the file to that user with mode 0600; a local non-root run falls back
+  to mode 0644 so the container can still read it.
 - **Secrets live in `docker/.env` on the server**, next to the database and
   Redis secrets, and are never committed.
 
