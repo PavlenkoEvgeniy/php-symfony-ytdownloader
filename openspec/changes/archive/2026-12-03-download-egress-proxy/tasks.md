@@ -30,11 +30,11 @@
 
 ## 3. Deployment
 
-- [ ] 3.1 Set the `VLESS_*` values in `docker/.env` on the server and run the
+- [x] 3.1 Set the `VLESS_*` values in `docker/.env` on the server and run the
       render step from the deploy workflow before the stack starts.
-- [ ] 3.2 Deploy and verify: the Telegram probe reads a YouTube link, a real
+- [x] 3.2 Deploy and verify: the Telegram probe reads a YouTube link, a real
       download completes through the proxy, and Instagram still works.
-- [ ] 3.3 Run `make openspec-validate`; run `make lint` and `make test` if any
+- [x] 3.3 Run `make openspec-validate`; run `make lint` and `make test` if any
       application file changed.
 
 ## Workflow follow-up
