@@ -122,7 +122,8 @@
             "backoff",
             "poller",
             "dedupe",
-            "zh"
+            "zh",
+            "xray"
         ],
         "paths": [
             "vendor"

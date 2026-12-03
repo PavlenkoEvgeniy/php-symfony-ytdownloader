@@ -42,6 +42,7 @@ help:
 	@echo "38. openspec ........................... Run the OpenSpec CLI (ARGS=...)."
 	@echo "39. openspec-validate ............... Validate all OpenSpec specs and changes."
 	@echo "40. log-purge ...................................... Delete stale var/log files."
+	@echo "41. xray-config ............. Render production egress proxy configuration."
 	@echo "+------------------------------------------------------------------------------+"
 
 env-setup:
@@ -171,6 +172,11 @@ cache-purge:
 
 log-purge:
 	rm -rf ./var/log/*
+
+# Renders docker/xray.config.json from docker/.env (ADR-0018); the deploy
+# workflow runs the script directly before the stack starts.
+xray-config:
+	@bash bin/render-xray-config.sh
 
 # Clean the host after a deploy. Named volumes (Redis data) are kept because
 # `docker system prune` does not remove volumes unless --volumes is passed.

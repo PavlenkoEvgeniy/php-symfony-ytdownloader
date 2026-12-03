@@ -68,6 +68,10 @@ jobs:
             git checkout --detach --force "$DEPLOY_TAG"
             # Image tag must match the checked-out commit that lint-and-test built.
             export PHP_FPM_IMAGE_TAG="ci-$(git rev-parse HEAD)"
+            # Render the egress proxy configuration (ADR-0018) before any
+            # container is created; the file is gitignored and holds the
+            # VLESS credentials from docker/.env.
+            bash bin/render-xray-config.sh
             echo "$GHCR_TOKEN" | docker login ghcr.io -u ${{ github.repository_owner }} --password-stdin
             # Pull while the old stack runs to limit downtime.
             make pull

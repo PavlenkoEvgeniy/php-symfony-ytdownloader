@@ -121,6 +121,25 @@ nginx port is not published in production (locally it stays on loopback).
 Certificates and ACME account state persist in the `caddy-data` and `caddy-config`
 volumes, so `make restart` does not reissue them.
 
+## 🌍 Download egress
+
+Production sends yt-dlp traffic through an Xray client that connects to a
+VLESS + Reality endpoint and exposes `xray:1080` on the private Docker network
+(ADR-0018). Downloading through the VPN keeps the service working when the VPS
+address is rejected by the video platform.
+
+- The `VLESS_*` values live in `docker/.env` (see `docker/.env.example`) and
+  are connection secrets; they are not committed.
+- `bin/render-xray-config.sh` (or `make xray-config`) renders
+  `docker/xray.config.json`, which the `xray` service mounts. The deploy
+  workflow runs it before the stack starts; run it again before a manual
+  `make restart`.
+- Check from the application container: `docker exec ytdownloader-php-fpm
+  yt-dlp --print "%(id)s" <video-url>` prints the id when the proxy path works
+  (the proxy comes from the mounted yt-dlp configuration).
+- Local development and CI keep direct egress: the proxy exists only in
+  `docker/docker-compose.prod.yml`.
+
 ## 🗂️ Library retention
 
 The `library-prune` supervisor program runs `app:library:prune` hourly in the
