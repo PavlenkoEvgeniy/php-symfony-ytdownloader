@@ -1,9 +1,32 @@
-# Production override: pull php-fpm from GHCR (ADR-0005) and terminate TLS in
-# Caddy (ADR-0007); set PHP_FPM_IMAGE_TAG and APP_DOMAIN.
+# Production override: pull php-fpm from GHCR (ADR-0005), terminate TLS in
+# Caddy (ADR-0007) and route download traffic through the egress proxy
+# (ADR-0018); set PHP_FPM_IMAGE_TAG and APP_DOMAIN.
 services:
     php-fpm:
         image: ghcr.io/pavlenkoevgeniy/php-symfony-ytdownloader/php-fpm:${PHP_FPM_IMAGE_TAG:?required}
         pull_policy: always
+        # The override replaces the base list, so it repeats every dependency.
+        depends_on:
+            - pgsql
+            - redis
+            - xray
+        volumes:
+            # yt-dlp reads its system configuration for every invocation, so the
+            # link probe, the size estimate and the download all use the proxy.
+            - ./sourcefiles/php-fpm/yt-dlp.prod.conf:/etc/yt-dlp.conf:ro
+
+    xray:
+        # Egress proxy (ADR-0018): a SOCKS5 endpoint on the private network only.
+        # The configuration is rendered from docker/.env by
+        # bin/render-xray-config.sh before the stack starts.
+        image: ghcr.io/xtls/xray-core:26.11.9
+        container_name: ${PROJECT_NAME:-ytdownloader}-xray
+        restart: always
+        volumes:
+            - ./xray.config.json:/etc/xray/config.json:ro
+        command: run -c /etc/xray/config.json
+        networks:
+            - internal
 
     webserver:
         # Caddy owns host ports 80/443 (ADR-0007); reset the base compose binding so

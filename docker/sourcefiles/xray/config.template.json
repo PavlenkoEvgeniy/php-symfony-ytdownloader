@@ -1,0 +1,46 @@
+{
+  "log": {
+    "loglevel": "warning"
+  },
+  "inbounds": [
+    {
+      "listen": "0.0.0.0",
+      "port": 1080,
+      "protocol": "socks",
+      "settings": {
+        "auth": "noauth",
+        "udp": false
+      }
+    }
+  ],
+  "outbounds": [
+    {
+      "protocol": "vless",
+      "settings": {
+        "vnext": [
+          {
+            "address": "__VLESS_SERVER__",
+            "port": __VLESS_PORT__,
+            "users": [
+              {
+                "id": "__VLESS_ID__",
+                "encryption": "none",
+                "flow": "__VLESS_FLOW__"
+              }
+            ]
+          }
+        ]
+      },
+      "streamSettings": {
+        "network": "tcp",
+        "security": "reality",
+        "realitySettings": {
+          "serverName": "__VLESS_SNI__",
+          "fingerprint": "__VLESS_FINGERPRINT__",
+          "publicKey": "__VLESS_PUBLIC_KEY__",
+          "shortId": "__VLESS_SHORT_ID__"
+        }
+      }
+    }
+  ]
+}

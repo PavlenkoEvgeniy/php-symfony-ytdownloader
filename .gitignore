@@ -9,6 +9,10 @@
 /vendor/
 ###< symfony/framework-bundle ###
 
+# Rendered egress proxy configuration (ADR-0018); holds connection secrets.
+/docker/xray.config.json
+/docker/xray.config.json.tmp
+
 ###> phpunit/phpunit ###
 /phpunit.xml
 .phpunit.result.cache
