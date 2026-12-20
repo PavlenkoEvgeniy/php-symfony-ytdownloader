@@ -277,7 +277,8 @@ class Login:
                 self.write_status('error', 'Google rejected the sign-in for this browser.')
                 return None
 
-            if 'accounts.google.com' in url:
+            if 'google.com' in url:
+                self._click_recovery_skip(cdp, session_id, url, text)
                 self._click_consent(cdp, session_id, text)
                 self._submit_pending_code(cdp, session_id, url, text)
                 number = self._challenge_number(text)
@@ -287,6 +288,8 @@ class Login:
                         self.write_status('challenge', self._challenge_message(text), number)
                 elif 'challenge/dp' in url or 'Verify' in text or 'verification code' in text.lower():
                     self.write_status('challenge', self._challenge_message(text))
+                elif 'recoveryoptions' in url or 'Make sure you can always sign in' in text:
+                    self.write_status('password', 'Skipping optional recovery options...')
                 elif 'challenge/pwd' in url:
                     self.write_status('password', 'Completing the sign-in...')
                 continue
@@ -342,6 +345,20 @@ class Login:
         })()""" % json.dumps(code)
         self._evaluate(cdp, session_id, script)
         self.write_status('challenge', 'Verification code submitted; waiting for Google...')
+
+    def _click_recovery_skip(self, cdp, session_id, url, text):
+        if 'recoveryoptions' not in url and 'Make sure you can always sign in' not in text:
+            return
+        for label in ('Cancel', 'Skip', 'Not now'):
+            script = """(() => {
+                const button = Array.from(document.querySelectorAll('button, div[role=button]'))
+                    .find(el => (el.innerText || '').trim() === %s);
+                if (button) { button.click(); return true; }
+                return false;
+            })()""" % json.dumps(label)
+            if self._evaluate(cdp, session_id, script):
+                time.sleep(2)
+                return
 
     def _click_consent(self, cdp, session_id, text):
         for label in ('Accept all', 'I agree'):
@@ -413,13 +430,14 @@ class Login:
             domain = cookie.get('domain', '')
             if not domain:
                 continue
-            prefix = '#HttpOnly_' if cookie.get('httpOnly') else ''
+            prefix  = '#HttpOnly_' if cookie.get('httpOnly') else ''
+            expires = int(cookie.get('expires', 0) or 0)
             lines.append('\t'.join([
                 prefix + domain,
                 'TRUE' if domain.startswith('.') else 'FALSE',
                 cookie.get('path', '/'),
                 'TRUE' if cookie.get('secure') else 'FALSE',
-                str(int(cookie.get('expires', 0) or 0)),
+                str(max(expires, 0)),
                 cookie.get('name', ''),
                 cookie.get('value', ''),
             ]))

@@ -20,6 +20,7 @@ RUN apk add --no-cache \
     git \
     unzip \
     curl \
+    nodejs \
     py3-pip \
     libpq \
     libzip \
@@ -59,7 +60,7 @@ RUN if [ "$XDEBUG_INSTALL" = "true" ]; then \
 
 # YouTube changes often, so keep yt-dlp current through pip; make yt-dlp-update
 # uses the same interpreter.
-RUN python3 -m pip install --no-cache-dir --upgrade yt-dlp --break-system-packages
+RUN python3 -m pip install --no-cache-dir --upgrade 'yt-dlp[default]' --break-system-packages
 
 # Install browser for generating cookies. Chromium has no --timeout flag; bound
 # the profile warm-up with timeout and the virtual time budget instead.
