@@ -43,6 +43,7 @@ help:
 	@echo "39. openspec-validate ............... Validate all OpenSpec specs and changes."
 	@echo "40. log-purge ...................................... Delete stale var/log files."
 	@echo "41. xray-config ............. Render production egress proxy configuration."
+	@echo "42. prod-restart ................. Restart production stack with the prod override."
 	@echo "+------------------------------------------------------------------------------+"
 
 env-setup:
@@ -65,6 +66,14 @@ pull:
 # Workers start with the container (ADR-0003); stop them around cache:clear,
 # because a killed worker never redelivers its message.
 restart: docker-compose-down docker-compose-up worker-stop cache-clear worker-start
+
+# Production restart: the prod override adds Caddy, Xray and the local Telegram
+# Bot API, and the image tag defaults to the prebuilt image of the checked-out
+# commit (ADR-0005). Plain `restart` on the VPS drops those services and leaves
+# Caddy holding port 80, so nginx cannot start.
+prod-restart: DOCKER_COMPOSE_FILES := docker/docker-compose.yml docker/docker-compose.prod.yml
+prod-restart: export PHP_FPM_IMAGE_TAG ?= ci-$(shell git rev-parse HEAD)
+prod-restart: docker-compose-down docker-compose-up worker-stop cache-clear worker-start
 
 stop: docker-compose-down
 

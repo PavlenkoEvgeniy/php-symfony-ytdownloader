@@ -133,7 +133,11 @@ address is rejected by the video platform.
 - `bin/render-xray-config.sh` (or `make xray-config`) renders
   `docker/xray.config.json`, which the `xray` service mounts. The deploy
   workflow runs it before the stack starts; run it again before a manual
-  `make restart`.
+  `make prod-restart`.
+- For a manual production restart use `make prod-restart`: it includes the prod
+  compose override and the prebuilt image tag of the checked-out commit. Plain
+  `make restart` would stop the production-only services (Caddy, Xray, Telegram
+  Bot API) and fail because Caddy already owns port 80.
 - Check from the application container: `docker exec ytdownloader-php-fpm
   yt-dlp --print "%(id)s" <video-url>` prints the id when the proxy path works
   (the proxy comes from the mounted yt-dlp configuration).
