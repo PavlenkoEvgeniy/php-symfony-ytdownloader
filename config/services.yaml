@@ -45,6 +45,8 @@ services:
         alias: App\Service\QueuePurgeService
     App\Service\QueueResetServiceInterface:
         alias: App\Service\QueueResetService
+    App\Service\ApplicationRestartServiceInterface:
+        alias: App\Service\ApplicationRestartService
     App\Service\DownloadTaskManagerInterface:
         alias: App\Service\DownloadTaskManager
     App\Service\SourceManagerInterface:
