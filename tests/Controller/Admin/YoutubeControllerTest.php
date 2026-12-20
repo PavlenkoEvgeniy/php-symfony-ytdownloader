@@ -150,11 +150,21 @@ final class YoutubeControllerTest extends WebTestCase
      */
     public function testStartLoginRejectsMissingConfiguration(): void
     {
-        $service = $this->stubService();
-        $calls   = 0;
+        $calls  = 0;
+        $service = $this->createStub(YoutubeAuthServiceInterface::class);
         $service->method('isConfigured')->willReturnCallback(static function () use (&$calls): bool {
             return 0 === $calls++;
         });
+        $service->method('hasCookies')->willReturn(false);
+        $service->method('getCookiesUpdatedAt')->willReturn(null);
+        $service->method('getStatus')->willReturn([
+            'state'           => 'idle',
+            'message'         => '',
+            'challengeNumber' => null,
+            'updatedAt'       => null,
+            'active'          => false,
+        ]);
+        $service->method('startLogin')->willReturn(true);
         $this->overrideService($service);
         $this->loginAdmin();
 
