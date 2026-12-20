@@ -112,7 +112,7 @@ final readonly class TelegramDeliveryMessageHandler
 
         $this->entityManager->flush();
 
-        $status = 0 === $failed && $sent > 0 ? DownloadTask::DELIVERY_SENT : DownloadTask::DELIVERY_FAILED;
+        $status = 0 === $failed ? DownloadTask::DELIVERY_SENT : DownloadTask::DELIVERY_FAILED;
 
         $this->downloadTaskManager->markDeliveryStatus($task->getIdOrFail(), $status, $lastMessageId);
 
