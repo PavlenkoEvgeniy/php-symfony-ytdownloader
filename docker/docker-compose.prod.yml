@@ -10,6 +10,9 @@ services:
             - pgsql
             - redis
             - xray
+        environment:
+            # The admin YouTube sign-in helper uses the same egress proxy.
+            - YOUTUBE_LOGIN_PROXY=socks5://xray:1080
         volumes:
             # yt-dlp reads its system configuration for every invocation, so the
             # link probe, the size estimate and the download all use the proxy.

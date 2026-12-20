@@ -342,6 +342,7 @@ final class DashboardController extends AbstractDashboardController
         yield MenuItem::linkTo(SourceCrudController::class, $this->translator->trans('admin.menu.sources'), 'fa-regular fa-file-video');
         yield MenuItem::linkTo(LogCrudController::class, $this->translator->trans('admin.menu.logs'), 'fa-solid fa-book');
         yield MenuItem::linkTo(AuditEventCrudController::class, $this->translator->trans('admin.menu.audit'), 'fa-solid fa-clipboard-list');
+        yield MenuItem::linkToRoute($this->translator->trans('admin.menu.youtube'), 'fa-brands fa-youtube', 'admin_youtube');
         yield MenuItem::linkTo(SettingsController::class, $this->translator->trans('admin.menu.settings'), 'fa-solid fa-gear');
         yield MenuItem::linkToUrl($this->translator->trans('admin.menu.back_to_downloads'), 'fa-solid fa-arrow-left', $this->generateUrl('ui_download_index'));
     }

@@ -47,6 +47,8 @@ services:
         alias: App\Service\QueueResetService
     App\Service\ApplicationRestartServiceInterface:
         alias: App\Service\ApplicationRestartService
+    App\Service\YoutubeAuthServiceInterface:
+        alias: App\Service\YoutubeAuthService
     App\Service\DownloadTaskManagerInterface:
         alias: App\Service\DownloadTaskManager
     App\Service\SourceManagerInterface:
@@ -111,6 +113,12 @@ services:
     App\Service\DownloadSizeEstimator:
         arguments:
             $ytDlpProbeClient: '@app.telegram.probe_yt_dlp_client'
+
+    App\Service\YoutubeAuthService:
+        arguments:
+            $loginScript: '%kernel.project_dir%/bin/youtube-login.py'
+            $stateDir: '%kernel.project_dir%/var/youtube-login'
+            $cookiesFile: '%kernel.project_dir%/var/youtube-cookies.txt'
 
     # add more service definitions when explicit configuration is needed
     # please note that last definitions always *replace* previous ones
