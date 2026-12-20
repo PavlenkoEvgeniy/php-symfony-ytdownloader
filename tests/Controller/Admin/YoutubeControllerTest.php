@@ -150,7 +150,7 @@ final class YoutubeControllerTest extends WebTestCase
      */
     public function testStartLoginRejectsMissingConfiguration(): void
     {
-        $calls  = 0;
+        $calls   = 0;
         $service = $this->createStub(YoutubeAuthServiceInterface::class);
         $service->method('isConfigured')->willReturnCallback(static function () use (&$calls): bool {
             return 0 === $calls++;
