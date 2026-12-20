@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace App\Tests\Controller\Admin;
 
 use App\Controller\Admin\DashboardController;
+use App\Entity\AuditEvent;
 use App\Entity\DownloadTask;
+use App\Enum\AuditAction;
 use App\Repository\UserRepository;
+use App\Service\ApplicationRestartServiceInterface;
 use App\Service\AuditLoggerInterface;
 use App\Service\OrphanFilePrunerInterface;
 use Doctrine\ORM\EntityManagerInterface;
@@ -517,6 +520,123 @@ final class DashboardControllerTest extends WebTestCase
 
         $this->entityManager->remove($reloaded);
         $this->entityManager->flush();
+    }
+
+    /**
+     * Verifies the Active Tasks page offers the confirmation-guarded restart action.
+     */
+    public function testActiveTasksPageOffersRestartApplicationAction(): void
+    {
+        $user = $this->userRepository->findOneByEmail('admin@admin.local');
+        $this->client->loginUser($user);
+
+        $crawler = $this->client->request(Request::METHOD_GET, '/admin/active-tasks');
+
+        $this->assertResponseIsSuccessful();
+        $this->assertCount(1, $crawler->filter('form[action*="/admin/restart-application"][onsubmit*="confirm"]'));
+        $this->assertSelectorTextContains('form[action*="/admin/restart-application"] button', 'Restart Application');
+    }
+
+    /**
+     * Verifies a confirmed restart flashes success and is audited.
+     */
+    public function testRestartApplicationReportsSuccessAndAudits(): void
+    {
+        $this->client->disableReboot();
+        $token = $this->getAdminToken('restart-application');
+
+        $restartService = $this->createMock(ApplicationRestartServiceInterface::class);
+        $restartService->expects($this->once())
+            ->method('restart')
+            ->willReturn(['success' => true, 'failed' => []]);
+        $this->getContainer()->set(ApplicationRestartServiceInterface::class, $restartService);
+
+        try {
+            $this->client->request(Request::METHOD_POST, '/admin/restart-application', ['_token' => $token]);
+
+            $this->assertResponseRedirects('/admin/active-tasks');
+            $this->client->followRedirect();
+            $this->assertSelectorTextContains('div.alert-success', 'Application restart requested.');
+
+            $event = $this->latestRestartAuditEvent();
+            $this->assertTrue($event->isSuccess());
+        } finally {
+            $this->client->enableReboot();
+            $this->deleteRestartAuditEvents();
+        }
+    }
+
+    /**
+     * Verifies the restart action rejects a request without a valid CSRF token.
+     */
+    public function testRestartApplicationRejectsInvalidCsrfToken(): void
+    {
+        $user = $this->userRepository->findOneByEmail('admin@admin.local');
+        $this->client->loginUser($user);
+
+        try {
+            $this->client->request(Request::METHOD_POST, '/admin/restart-application');
+
+            $this->assertResponseRedirects('/admin/active-tasks');
+            $this->client->followRedirect();
+            $this->assertSelectorTextContains('div.alert-danger', 'Invalid CSRF token.');
+
+            $event = $this->latestRestartAuditEvent();
+            $this->assertFalse($event->isSuccess());
+            $this->assertSame(['reason' => 'invalid_csrf'], $event->getMetadata());
+        } finally {
+            $this->deleteRestartAuditEvents();
+        }
+    }
+
+    /**
+     * Verifies a failed restart flashes an error and records the failed steps.
+     */
+    public function testRestartApplicationReportsFailure(): void
+    {
+        $this->client->disableReboot();
+        $token = $this->getAdminToken('restart-application');
+
+        $restartService = $this->createStub(ApplicationRestartServiceInterface::class);
+        $restartService->method('restart')->willReturn(['success' => false, 'failed' => ['web']]);
+        $this->getContainer()->set(ApplicationRestartServiceInterface::class, $restartService);
+
+        try {
+            $this->client->request(Request::METHOD_POST, '/admin/restart-application', ['_token' => $token]);
+
+            $this->assertResponseRedirects('/admin/active-tasks');
+            $this->client->followRedirect();
+            $this->assertSelectorTextContains('div.alert-danger', 'Application restart failed.');
+
+            $event = $this->latestRestartAuditEvent();
+            $this->assertFalse($event->isSuccess());
+            $this->assertSame(['failed' => ['web']], $event->getMetadata());
+        } finally {
+            $this->client->enableReboot();
+            $this->deleteRestartAuditEvents();
+        }
+    }
+
+    private function latestRestartAuditEvent(): AuditEvent
+    {
+        $this->entityManager->clear();
+        $events = $this->entityManager->getRepository(AuditEvent::class)->findBy([], ['id' => 'DESC'], 10);
+
+        foreach ($events as $event) {
+            if ($event->getAction() === AuditAction::APPLICATION_RESTART->value) {
+                return $event;
+            }
+        }
+
+        $this->fail('The application restart audit event was not recorded.');
+    }
+
+    private function deleteRestartAuditEvents(): void
+    {
+        $this->entityManager->getConnection()->executeStatement(
+            'DELETE FROM audit_event WHERE action = :action',
+            ['action' => AuditAction::APPLICATION_RESTART->value],
+        );
     }
 
     private function getAdminToken(string $routePath): string

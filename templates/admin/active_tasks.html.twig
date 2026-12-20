@@ -29,6 +29,14 @@
             </form>
         {% endif %}
 
+        <form method="post" action="{{ ea_url().setRoute('admin_restart_application') }}"
+              onsubmit="return confirm({{ 'admin.active_tasks.restart_confirm'|trans|json_encode }})">
+            <input type="hidden" name="_token" value="{{ csrf_token('restart_application') }}">
+            <button type="submit" class="btn btn-sm btn-outline-primary" title="{{ 'admin.active_tasks.restart_title'|trans }}">
+                <i class="fa-solid fa-power-off"></i> {{ 'admin.active_tasks.restart'|trans }}
+            </button>
+        </form>
+
         {% if stats.error > 0 %}
             <form method="post" action="{{ ea_url().setRoute('admin_clear_error_tasks') }}"
                   onsubmit="return confirm({{ 'admin.active_tasks.clear_errors_confirm'|trans({'%count%': stats.error})|json_encode }})">

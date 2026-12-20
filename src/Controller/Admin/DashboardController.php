@@ -9,6 +9,7 @@ use App\Enum\AuditAction;
 use App\Enum\AuditChannel;
 use App\Helper\Helper;
 use App\Repository\DownloadTaskRepositoryInterface;
+use App\Service\ApplicationRestartServiceInterface;
 use App\Service\AuditLoggerInterface;
 use App\Service\DiskSpacePolicyInterface;
 use App\Service\DownloadRetryServiceInterface;
@@ -266,6 +267,45 @@ final class DashboardController extends AbstractDashboardController
                 '%size%'  => $filesizeExtension->readableFilesize($result['bytes']),
             ]));
         }
+
+        return $this->redirectToRoute('admin_active_tasks');
+    }
+
+    /**
+     * Restart the application: reload PHP-FPM, restart Workers after their
+     * current message, and restart the Telegram poller.
+     */
+    #[AdminRoute(path: '/restart-application', name: 'restart_application', options: ['methods' => [Request::METHOD_POST]])]
+    public function restartApplication(
+        Request $request,
+        ApplicationRestartServiceInterface $applicationRestartService,
+    ): RedirectResponse {
+        if (!$this->isCsrfTokenValid('restart_application', $request->getPayload()->getString('_token'))) {
+            $this->addFlash('error', $this->translator->trans('admin.flash.invalid_csrf'));
+
+            $this->auditLogger->log(
+                action: AuditAction::APPLICATION_RESTART,
+                channel: AuditChannel::ADMIN,
+                success: false,
+                metadata: ['reason' => 'invalid_csrf'],
+            );
+
+            return $this->redirectToRoute('admin_active_tasks');
+        }
+
+        $result = $applicationRestartService->restart();
+
+        $this->auditLogger->log(
+            action: AuditAction::APPLICATION_RESTART,
+            channel: AuditChannel::ADMIN,
+            success: $result['success'],
+            metadata: [] === $result['failed'] ? [] : ['failed' => $result['failed']],
+        );
+
+        $this->addFlash(
+            $result['success'] ? 'success' : 'error',
+            $this->translator->trans($result['success'] ? 'admin.flash.restarted' : 'admin.flash.restart_failed'),
+        );
 
         return $this->redirectToRoute('admin_active_tasks');
     }

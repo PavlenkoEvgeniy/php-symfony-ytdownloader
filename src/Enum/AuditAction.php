@@ -21,6 +21,7 @@ enum AuditAction: string
     case QUEUE_RESET              = 'admin.queue_reset';
     case ERROR_TASKS_CLEAR        = 'admin.error_tasks_cleared';
     case ORPHANS_PRUNE            = 'admin.orphans_pruned';
+    case APPLICATION_RESTART      = 'admin.application_restarted';
     case SETTINGS_UPDATE          = 'admin.settings_updated';
     case TELEGRAM_DELIVERED       = 'telegram.delivered';
     case TELEGRAM_DELIVERY_FAILED = 'telegram.delivery_failed';
