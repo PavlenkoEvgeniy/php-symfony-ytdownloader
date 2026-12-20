@@ -13,6 +13,7 @@ All commands run **inside Docker containers** via `make` — never install depen
 ```bash
 make init          # Full setup: env files, containers, composer, JWT keys, DB, supervisor
 make restart       # Restart stack (down + up + reset workers around cache:clear)
+make prod-restart  # Restart production stack (prod compose override + image tag)
 make stop          # Stop all containers
 
 make test          # PHPUnit (recreates test DB: drop, create, migrate, load fixtures)
