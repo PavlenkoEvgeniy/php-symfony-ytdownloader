@@ -1,0 +1,87 @@
+{% extends '@EasyAdmin/page/content.html.twig' %}
+
+{% block content_title %}{{ 'admin.youtube.title'|trans }}{% endblock %}
+
+{% block main %}
+    {% if status.active %}
+        <script>
+            setTimeout(function () { window.location.reload(); }, 3000);
+        </script>
+    {% endif %}
+
+    {% if not configured %}
+        <div class="alert alert-warning" role="status">{{ 'admin.youtube.not_configured'|trans }}</div>
+    {% endif %}
+
+    <div class="card mb-3">
+        <div class="card-header">
+            <i class="fa-brands fa-youtube"></i> {{ 'admin.youtube.account_section'|trans }}
+        </div>
+        <div class="card-body">
+            {% if hasCookies %}
+                <div class="alert alert-success py-2 mb-3" role="status">
+                    {{ 'admin.youtube.cookies_connected'|trans }}
+                    {% if cookiesUpdatedAt is not null %}
+                        <span class="small text-muted">{{ 'admin.youtube.cookies_updated'|trans({'%date%': cookiesUpdatedAt|date('Y-m-d H:i')}) }}</span>
+                    {% endif %}
+                </div>
+            {% else %}
+                <div class="alert alert-secondary py-2 mb-3" role="status">{{ 'admin.youtube.cookies_missing'|trans }}</div>
+            {% endif %}
+
+            {% if status.challengeNumber is not null %}
+                <div class="alert alert-warning" role="status">
+                    <div class="fw-semibold">{{ 'admin.youtube.challenge_title'|trans }}</div>
+                    <div class="small mb-2">{{ 'admin.youtube.challenge_hint'|trans }}</div>
+                    <div class="display-4 fw-bold">{{ status.challengeNumber }}</div>
+                    {% if status.message %}
+                        <div class="small text-break mt-1">{{ status.message }}</div>
+                    {% endif %}
+                </div>
+            {% elseif status.active %}
+                <div class="alert alert-info py-2 mb-3" role="status">
+                    {{ ('admin.youtube.state.' ~ status.state)|trans }}
+                    {% if status.message %}
+                        <div class="small text-break mt-1">{{ status.message }}</div>
+                    {% endif %}
+                </div>
+            {% elseif status.state == 'error' %}
+                <div class="alert alert-danger py-2 mb-3" role="status">
+                    {{ status.message ?: 'admin.youtube.state.error'|trans }}
+                </div>
+            {% elseif status.state == 'success' %}
+                <div class="alert alert-success py-2 mb-3" role="status">
+                    {{ status.message ?: 'admin.youtube.state.success'|trans }}
+                </div>
+            {% endif %}
+
+            {% if configured and not status.active %}
+                <form method="post" action="{{ ea_url().setRoute('admin_youtube_login') }}"
+                      onsubmit="return confirm({{ 'admin.youtube.start_confirm'|trans|json_encode }})">
+                    <input type="hidden" name="_token" value="{{ csrf_token('youtube_login') }}">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fa-brands fa-youtube"></i> {{ 'admin.youtube.start'|trans }}
+                    </button>
+                </form>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if status.active %}
+        <div class="card">
+            <div class="card-header">
+                <i class="fa-solid fa-key"></i> {{ 'admin.youtube.code_section'|trans }}
+            </div>
+            <div class="card-body">
+                <p class="text-muted small mb-3">{{ 'admin.youtube.code_hint'|trans }}</p>
+                <form method="post" action="{{ ea_url().setRoute('admin_youtube_code') }}" class="d-flex flex-wrap gap-2">
+                    <input type="hidden" name="_token" value="{{ csrf_token('youtube_code') }}">
+                    <input type="text" name="code" class="form-control" style="max-width: 14rem"
+                           inputmode="numeric" autocomplete="one-time-code"
+                           aria-label="{{ 'admin.youtube.code_label'|trans }}">
+                    <button type="submit" class="btn btn-secondary">{{ 'admin.youtube.code_submit'|trans }}</button>
+                </form>
+            </div>
+        </div>
+    {% endif %}
+{% endblock %}

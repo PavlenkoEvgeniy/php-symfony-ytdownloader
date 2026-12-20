@@ -124,7 +124,8 @@
             "dedupe",
             "zh",
             "xray",
-            "supervisorctl"
+            "supervisorctl",
+            "pid"
         ],
         "paths": [
             "vendor"

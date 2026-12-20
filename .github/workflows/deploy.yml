@@ -36,6 +36,8 @@ jobs:
       APP_DOMAIN: ${{ secrets.APP_DOMAIN }}
       TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
       TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
+      YTDLP_USERNAME: ${{ secrets.YTDLP_USERNAME }}
+      YTDLP_PASSWORD: ${{ secrets.YTDLP_PASSWORD }}
 
     steps:
       - name: Checkout code
@@ -52,7 +54,7 @@ jobs:
           # Image pull replaces the local build; allow a few minutes.
           command_timeout: 20m
           # Values are provided by the job-level env mapping above.
-          envs: GHCR_TOKEN,APP_DOMAIN,TELEGRAM_API_ID,TELEGRAM_API_HASH
+          envs: GHCR_TOKEN,APP_DOMAIN,TELEGRAM_API_ID,TELEGRAM_API_HASH,YTDLP_USERNAME,YTDLP_PASSWORD
           script: |
             cd ${{ secrets.SSH_PROJECT_PATH }}
             export DOCKER_COMPOSE_FILES="docker/docker-compose.yml docker/docker-compose.prod.yml"
@@ -72,6 +74,7 @@ jobs:
             # container is created; the file is gitignored and holds the
             # VLESS credentials from docker/.env.
             bash bin/render-xray-config.sh
+            bash bin/render-youtube-credentials.sh
             echo "$GHCR_TOKEN" | docker login ghcr.io -u ${{ github.repository_owner }} --password-stdin
             # Pull while the old stack runs to limit downtime.
             make pull
